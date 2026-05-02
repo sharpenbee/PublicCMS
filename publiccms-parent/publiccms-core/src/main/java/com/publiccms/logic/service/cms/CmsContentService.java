@@ -778,6 +778,21 @@ public class CmsContentService extends BaseService<CmsContent> {
     /**
      * @param siteId
      * @param id
+     * @param likes
+     * @return
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public CmsContent updateLikes(short siteId, Serializable id, int likes) {
+        CmsContent entity = getEntity(id);
+        if (null != entity && siteId == entity.getSiteId()) {
+            entity.setLikes(entity.getLikes() + likes);
+        }
+        return entity;
+    }
+
+    /**
+     * @param siteId
+     * @param id
      * @param categoryId
      * @return result
      */
@@ -909,6 +924,8 @@ public class CmsContentService extends BaseService<CmsContent> {
             entity.setClicks(0);
             entity.setScores(0);
             entity.setComments(0);
+            entity.setCollections(0);
+            entity.setLikes(0);
             entity.setTagIds(null);
             entity.setCopied(true);
             if (status == STATUS_NORMAL) {
