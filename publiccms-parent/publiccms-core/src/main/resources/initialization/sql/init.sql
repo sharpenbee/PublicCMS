@@ -125,7 +125,7 @@ CREATE TABLE `cms_content` (
   `comments` int(11) NOT NULL default 0 COMMENT '评论数',
   `clicks` int(11) NOT NULL default 0 COMMENT '点击数',
   `collections` int(11) NOT NULL default 0 COMMENT '收藏数',
-  `likes` int(11) NOT NULL default 0 COMMENT '点赞数',
+  `likes` int(11) NOT NULL default 0 COMMENT 'Likes count',
   `publish_date` datetime NOT NULL COMMENT '发布日期',
   `expiry_date` datetime default NULL COMMENT '过期日期',
   `check_date` datetime default NULL COMMENT '审核日期',
@@ -443,14 +443,14 @@ CREATE TABLE `cms_user_collection`  (
 -- ----------------------------
 DROP TABLE IF EXISTS `cms_user_like`;
 CREATE TABLE `cms_user_like`  (
-  `user_id` bigint(20) NOT NULL COMMENT '用户',
-  `content_id` bigint(20) NOT NULL COMMENT '内容',
-  `ip` varchar(130) NOT NULL COMMENT 'IP',
-  `create_date` datetime NOT NULL COMMENT '创建日期',
+  `user_id` bigint(20) NOT NULL COMMENT 'User ID',
+  `content_id` bigint(20) NOT NULL COMMENT 'Content ID',
+  `ip` varchar(130) NOT NULL COMMENT 'IP Address',
+  `create_date` datetime NOT NULL COMMENT 'Create Date',
   PRIMARY KEY (`user_id`, `content_id`),
   KEY `cms_user_like_user_id`(`user_id`, `create_date`),
   KEY `cms_user_like_content_id`(`content_id`, `create_date`)
-) COMMENT = '用户点赞表';
+) COMMENT = 'User Like Table';
 
 -- ----------------------------
 -- Table structure for cms_user_score

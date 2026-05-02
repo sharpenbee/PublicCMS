@@ -16,16 +16,14 @@ public class CmsUserLikeId implements java.io.Serializable {
     */
     private static final long serialVersionUID = 1L;
     /**
-     * user id<p>
-     * 用户id
+     * user id
      */
-    @GeneratorColumn(title = "用户", condition = true)
+    @GeneratorColumn(title = "User", condition = true)
     private long userId;
     /**
-     * content id<p>
-     * 内容id
+     * content id
      */
-    @GeneratorColumn(title = "内容id", condition = true)
+    @GeneratorColumn(title = "Content ID", condition = true)
     private long contentId;
 
     public CmsUserLikeId() {

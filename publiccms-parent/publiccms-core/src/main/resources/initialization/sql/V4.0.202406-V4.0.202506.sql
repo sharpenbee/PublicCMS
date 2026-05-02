@@ -343,17 +343,17 @@ DELETE FROM sys_module_lang WHERE module_id in ('myself_content_view','myself_pr
 UPDATE sys_module SET menu = 0 WHERE id = 'content_check';
 --2025-12-05 --
 UPDATE sys_module SET has_child = 1 WHERE id = 'myself_profile';
--- 2026-05-02 文章点赞功能 --
+-- 2026-05-02 Content Like Feature --
 ALTER TABLE `cms_content`
-    ADD COLUMN `likes` int(11) NOT NULL DEFAULT 0 COMMENT '点赞数' AFTER `collections`;
+    ADD COLUMN `likes` int(11) NOT NULL DEFAULT 0 COMMENT 'Likes count' AFTER `collections`;
 
 DROP TABLE IF EXISTS `cms_user_like`;
 CREATE TABLE `cms_user_like`  (
-  `user_id` bigint(20) NOT NULL COMMENT '用户',
-  `content_id` bigint(20) NOT NULL COMMENT '内容',
-  `ip` varchar(130) NOT NULL COMMENT 'IP',
-  `create_date` datetime NOT NULL COMMENT '创建日期',
+  `user_id` bigint(20) NOT NULL COMMENT 'User ID',
+  `content_id` bigint(20) NOT NULL COMMENT 'Content ID',
+  `ip` varchar(130) NOT NULL COMMENT 'IP Address',
+  `create_date` datetime NOT NULL COMMENT 'Create Date',
   PRIMARY KEY (`user_id`, `content_id`),
   KEY `cms_user_like_user_id`(`user_id`, `create_date`),
   KEY `cms_user_like_content_id`(`content_id`, `create_date`)
-) COMMENT = '用户点赞表';
+) COMMENT = 'User Like Table';

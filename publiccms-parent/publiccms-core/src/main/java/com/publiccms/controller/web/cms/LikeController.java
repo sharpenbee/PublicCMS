@@ -22,9 +22,7 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * 
- * LikeController 点赞
- *
+ * LikeController - Content Like Management
  */
 @Controller
 @RequestMapping("like")
