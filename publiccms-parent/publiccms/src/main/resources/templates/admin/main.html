@@ -404,6 +404,271 @@ visitChart.setOption({
     </fieldset>
     </@sys.roleModule>
 </@sys.authorized>
+
+<@sys.authorized roleIds=admin.roles url='visitStatistics/getStatistics'>
+    <@sys.roleModule roleIds=admin.roles moduleId='visit_menu';visitAuthorized>
+    <fieldset>
+        <legend><@t.page 'visit.statistics'/></legend>
+        <div class="unit">
+            <div class="tabs box">
+                <div class="tabsHeader">
+                    <ul class="right">
+                        <h2 class="float-left"><@t.page 'visit.trend'/></h2>
+                        <li><a href="javascript:void(0)" class="dimension-btn active" data-dimension="day"><@t.page 'report.today'/></a></li>
+                        <li><a href="javascript:void(0)" class="dimension-btn" data-dimension="week"><@t.page 'report.this_week'/></a></li>
+                        <li><a href="javascript:void(0)" class="dimension-btn" data-dimension="month"><@t.page 'report.this_month'/></a></li>
+                    </ul>
+                </div>
+                <div class="tabsContent unitBox">
+                    <div class="clearfix">
+                        <div class="card" style="width:22%;margin-right:4%;float:left;">
+                            <i class="icon-signal icon-large icon"></i>
+                            <p><@t.page 'visit.total_pv'/></p>
+                            <h3 id="totalPv">0</h3>
+                        </div>
+                        <div class="card" style="width:22%;margin-right:4%;float:left;">
+                            <i class="icon-user icon-large icon"></i>
+                            <p><@t.page 'visit.total_uv'/></p>
+                            <h3 id="totalUv">0</h3>
+                        </div>
+                        <div class="card" style="width:22%;margin-right:4%;float:left;">
+                            <i class="icon-signal icon-large icon"></i>
+                            <p><@t.page 'visit.avg_pv'/></p>
+                            <h3 id="avgPv">0</h3>
+                        </div>
+                        <div class="card" style="width:22%;float:left;">
+                            <i class="icon-signal icon-large icon"></i>
+                            <p><@t.page 'visit.avg_uv'/></p>
+                            <h3 id="avgUv">0</h3>
+                        </div>
+                    </div>
+                    <div id="visitTrendChart" class="chart box full" style="height:350px;margin-top:20px;" data-resize-object="visitTrendChart"></div>
+                </div>
+            </div>
+        </div>
+        <div class="unit">
+            <div class="tabs box">
+                <div class="tabsHeader">
+                    <ul class="right">
+                        <h2 class="float-left"><@t.page 'visit.region'/></h2>
+                    </ul>
+                </div>
+                <div class="tabsContent unitBox">
+                    <div class="clearfix">
+                        <div id="visitRegionPie" class="chart box" style="width:48%;height:350px;float:left;" data-resize-object="visitRegionPie"></div>
+                        <div id="visitRegionBar" class="chart box" style="width:48%;height:350px;float:right;" data-resize-object="visitRegionBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </fieldset>
+
+<#if visitAuthorized>
+<script>
+var visitTrendChart = echarts.init(document.getElementById('visitTrendChart'));
+var visitRegionPie = echarts.init(document.getElementById('visitRegionPie'));
+var visitRegionBar = echarts.init(document.getElementById('visitRegionBar'));
+var currentDimension = 'day';
+
+function loadVisitStatistics(dimension) {
+    currentDimension = dimension;
+    $('.dimension-btn').removeClass('active');
+    $('.dimension-btn[data-dimension="' + dimension + '"]').addClass('active');
+    
+    $.getJSON('${base}visitStatistics/getStatistics?dimension=' + dimension, function(data) {
+        if (data.success) {
+            $('#totalPv').text(data.totalPv);
+            $('#totalUv').text(data.totalUv);
+            $('#avgPv').text(data.avgPv);
+            $('#avgUv').text(data.avgUv);
+            
+            var option = {
+                title: {
+                    text: '<@t.page 'visit.trend.chart'/>',
+                    x: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis'
+                },
+                legend: {
+                    data: ['PV', 'UV', 'IP Views'],
+                    top: 30
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: data.dates
+                },
+                yAxis: {
+                    type: 'value'
+                },
+                series: [
+                    {
+                        name: 'PV',
+                        type: 'line',
+                        smooth: true,
+                        data: data.pvList,
+                        areaStyle: {}
+                    },
+                    {
+                        name: 'UV',
+                        type: 'line',
+                        smooth: true,
+                        data: data.uvList,
+                        areaStyle: {}
+                    },
+                    {
+                        name: 'IP Views',
+                        type: 'line',
+                        smooth: true,
+                        data: data.ipList,
+                        areaStyle: {}
+                    }
+                ]
+            };
+            visitTrendChart.setOption(option, true);
+        }
+    });
+}
+
+function loadRegionStatistics() {
+    $.getJSON('${base}visitStatistics/getRegionStatistics?topN=15', function(data) {
+        if (data.success && data.regionData && data.regionData.length > 0) {
+            var pieData = [];
+            var barCategories = [];
+            var barPvData = [];
+            var barUvData = [];
+            
+            for (var i = 0; i < data.regionData.length; i++) {
+                var item = data.regionData[i];
+                var name = item.name || '<@t.page 'unknown'/>';
+                pieData.push({ name: name, value: item.pv });
+                barCategories.push(name);
+                barPvData.push(item.pv);
+                barUvData.push(item.uv);
+            }
+            
+            var pieOption = {
+                title: {
+                    text: '<@t.page 'visit.region.pv.pie'/>',
+                    x: 'center'
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} ({d}%)'
+                },
+                legend: {
+                    type: 'scroll',
+                    orient: 'vertical',
+                    right: 10,
+                    top: 20,
+                    bottom: 20,
+                    data: barCategories
+                },
+                series: [
+                    {
+                        name: 'PV',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: false,
+                            position: 'center'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: 16,
+                                fontWeight: 'bold'
+                            }
+                        },
+                        labelLine: {
+                            show: false
+                        },
+                        data: pieData
+                    }
+                ]
+            };
+            visitRegionPie.setOption(pieOption, true);
+            
+            var barOption = {
+                title: {
+                    text: '<@t.page 'visit.region.pv.uv.bar'/>',
+                    x: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                legend: {
+                    data: ['PV', 'UV'],
+                    top: 30
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: barCategories,
+                    axisLabel: {
+                        rotate: 45,
+                        interval: 0
+                    }
+                },
+                yAxis: {
+                    type: 'value'
+                },
+                series: [
+                    {
+                        name: 'PV',
+                        type: 'bar',
+                        data: barPvData
+                    },
+                    {
+                        name: 'UV',
+                        type: 'bar',
+                        data: barUvData
+                    }
+                ]
+            };
+            visitRegionBar.setOption(barOption, true);
+        }
+    });
+}
+
+$('.dimension-btn').click(function() {
+    var dimension = $(this).data('dimension');
+    loadVisitStatistics(dimension);
+});
+
+loadVisitStatistics('day');
+loadRegionStatistics();
+
+window.addEventListener('resize', function() {
+    visitTrendChart.resize();
+    visitRegionPie.resize();
+    visitRegionBar.resize();
+});
+</script>
+</#if>
+    </@sys.roleModule>
+</@sys.authorized>
 <@tools.version>
     <fieldset>
         <legend><@t.page 'system'/></legend>
