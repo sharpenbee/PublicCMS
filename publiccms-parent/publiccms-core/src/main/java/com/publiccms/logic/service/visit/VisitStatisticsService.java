@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.publiccms.common.tools.CommonUtils;
 import com.publiccms.entities.visit.VisitDay;
 import com.publiccms.entities.visit.VisitSession;
+import com.publiccms.logic.service.IpRegionService;
+import com.publiccms.views.pojo.entities.IpRegion;
 import com.publiccms.views.pojo.entities.VisitRegionStatistics;
 import com.publiccms.views.pojo.entities.VisitStatistics;
 
@@ -32,6 +35,9 @@ public class VisitStatisticsService {
 
     @Resource
     private VisitSessionService visitSessionService;
+
+    @Resource
+    private Optional<IpRegionService> ipRegionService;
 
     @Transactional(readOnly = true)
     public List<VisitStatistics> getStatistics(short siteId, String dimension, Date startDate, Date endDate) {
@@ -191,19 +197,31 @@ public class VisitStatisticsService {
         List<VisitSession> sessionList = (List<VisitSession>) pageHandler.getList();
 
         Map<String, VisitRegionStatistics> regionMap = new HashMap<>();
+        Map<String, IpRegion> ipCache = new HashMap<>();
 
         for (VisitSession session : sessionList) {
             String ip = session.getIp();
             if (CommonUtils.notEmpty(ip)) {
-                String regionKey = ip;
+                IpRegion ipRegion = ipCache.get(ip);
+                if (null == ipRegion && ipRegionService.isPresent()) {
+                    ipRegion = ipRegionService.get().getIpRegion(ip);
+                    ipCache.put(ip, ipRegion);
+                }
+
+                String regionKey = buildRegionKey(ipRegion);
                 VisitRegionStatistics stats = regionMap.get(regionKey);
                 if (null == stats) {
-                    stats = new VisitRegionStatistics(null, null, null, 0L, 0L, 0L);
-                    stats.setIpCount(1L);
+                    stats = new VisitRegionStatistics(
+                            null != ipRegion ? ipRegion.getCountry() : null,
+                            null != ipRegion ? ipRegion.getProvince() : null,
+                            null != ipRegion ? ipRegion.getCity() : null,
+                            0L, 0L, 0L
+                    );
                     regionMap.put(regionKey, stats);
                 }
                 stats.setPv(stats.getPv() + session.getPv());
                 stats.setUv(stats.getUv() + 1L);
+                stats.setIpCount(stats.getIpCount() + 1L);
             }
         }
 
@@ -215,5 +233,28 @@ public class VisitStatisticsService {
         }
 
         return result;
+    }
+
+    private String buildRegionKey(IpRegion ipRegion) {
+        if (null == ipRegion) {
+            return "unknown";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (CommonUtils.notEmpty(ipRegion.getCountry())) {
+            sb.append(ipRegion.getCountry());
+        }
+        if (CommonUtils.notEmpty(ipRegion.getProvince())) {
+            if (sb.length() > 0) {
+                sb.append("|");
+            }
+            sb.append(ipRegion.getProvince());
+        }
+        if (CommonUtils.notEmpty(ipRegion.getCity())) {
+            if (sb.length() > 0) {
+                sb.append("|");
+            }
+            sb.append(ipRegion.getCity());
+        }
+        return sb.length() > 0 ? sb.toString() : "unknown";
     }
 }
