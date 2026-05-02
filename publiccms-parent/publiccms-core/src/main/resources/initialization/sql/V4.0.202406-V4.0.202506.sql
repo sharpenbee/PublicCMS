@@ -356,4 +356,4 @@ CREATE TABLE `cms_user_like`  (
   PRIMARY KEY (`user_id`, `content_id`),
   KEY `cms_user_like_user_id`(`user_id`, `create_date`),
   KEY `cms_user_like_content_id`(`content_id`, `create_date`)
-) COMMENT = '用户点赞表'; 
+) COMMENT = '用户点赞表';
