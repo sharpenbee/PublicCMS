@@ -152,6 +152,7 @@
                 <th width="30" orderField="comments"><@t.page 'content.comments'/></th>
                 <th width="30" orderField="clicks"><@t.page 'clicks'/></th>
                 <th width="30" orderField="collections"><@t.page 'collections'/></th>
+                <th width="30" orderField="likes"><@t.page 'likes'/></th>
                 <th width="70" orderField="publishDate"><@t.page 'publish_date'/></th>
                 <th width="100"><@t.page 'operate'/></th>
             </tr>
@@ -219,6 +220,7 @@
                 </td>
                 <td class="center">${a.clicks!}</td>
                 <td class="center">${a.collections!}</td>
+                <td class="center">${a.likes!}</td>
                 <td class="center" title="<@t.page 'create_date'/>:${a.createDate!}">${a.publishDate!}</td>
                 <td class="wrap">
                     <p>
