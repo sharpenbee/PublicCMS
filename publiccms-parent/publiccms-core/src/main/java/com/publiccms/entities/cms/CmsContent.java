@@ -266,6 +266,14 @@ public class CmsContent extends EntityAttribute implements java.io.Serializable 
     @GenericField(sortable = Sortable.YES, projectable = Projectable.YES)
     private int collections;
     /**
+     * likes
+     * 
+     * 点赞数
+     */
+    @GeneratorColumn(title = "点赞数", order = true)
+    @GenericField(sortable = Sortable.YES, projectable = Projectable.YES)
+    private int likes;
+    /**
      * publish date
      * 
      * 发布日期
@@ -337,12 +345,12 @@ public class CmsContent extends EntityAttribute implements java.io.Serializable 
     public CmsContent(short siteId, String title, long userId, int categoryId, String modelId, boolean onlyUrl, boolean hasImages,
             boolean hasFiles, boolean hasProducts, int childs, Date publishDate, Date createDate, int sort, int status) {
         this(siteId, title, userId, categoryId, modelId, false, onlyUrl, hasImages, hasFiles, hasProducts, false, childs, 0, 0,
-                BigDecimal.ZERO, 0, 0, 0, publishDate, createDate, sort, status, false);
+                BigDecimal.ZERO, 0, 0, 0, 0, publishDate, createDate, sort, status, false);
     }
 
     public CmsContent(short siteId, String title, long userId, int categoryId, String modelId, boolean copied, boolean onlyUrl,
             boolean hasImages, boolean hasFiles, boolean hasProducts, boolean hasStatic, int childs, int scores, int scoreUsers,
-            BigDecimal score, int comments, int clicks, int collections, Date publishDate, Date createDate, int sort, int status,
+            BigDecimal score, int comments, int clicks, int collections, int likes, Date publishDate, Date createDate, int sort, int status,
             boolean disabled) {
         this.siteId = siteId;
         this.title = title;
@@ -362,6 +370,7 @@ public class CmsContent extends EntityAttribute implements java.io.Serializable 
         this.comments = comments;
         this.clicks = clicks;
         this.collections = collections;
+        this.likes = likes;
         this.publishDate = publishDate;
         this.createDate = createDate;
         this.sort = sort;
@@ -629,6 +638,15 @@ public class CmsContent extends EntityAttribute implements java.io.Serializable 
 
     public void setCollections(int collections) {
         this.collections = collections;
+    }
+
+    @Column(name = "likes", nullable = false)
+    public int getLikes() {
+        return this.likes;
+    }
+
+    public void setLikes(int likes) {
+        this.likes = likes;
     }
 
     @Column(name = "publish_date", nullable = false, length = 19)
