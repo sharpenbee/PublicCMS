@@ -85,6 +85,10 @@ public class GetIpRegionMethod extends BaseMethod {
     @Override
     public Object execute(List<TemplateModel> arguments) throws TemplateModelException {
         String ip = getString(0, arguments);
+        return getRegion(ip);
+    }
+
+    public IpRegion getRegion(String ip) {
         if (CommonUtils.notEmpty(ip)) {
             try {
                 init();
