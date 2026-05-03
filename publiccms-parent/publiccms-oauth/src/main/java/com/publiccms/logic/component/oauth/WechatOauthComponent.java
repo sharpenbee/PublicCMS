@@ -58,7 +58,9 @@ public class WechatOauthComponent extends AbstractOauth {
             Map<String, Object> map = Constants.objectMapper.readValue(html, Constants.objectMapper.getTypeFactory()
                     .constructMapType(HashMap.class, String.class, Object.class));
             if (null != map.get("access_token")) {
-                return new OauthAccess(code, (String) map.get("access_token"), (String) map.get("openid"));
+                String openId = (String) map.get("openid");
+                String unionId = (String) map.get("unionid");
+                return new OauthAccess(code, (String) map.get("access_token"), openId, unionId);
             }
         }
         return null;
@@ -77,7 +79,15 @@ public class WechatOauthComponent extends AbstractOauth {
             if (CommonUtils.notEmpty(html)) {
                 Map<String, Object> map = Constants.objectMapper.readValue(html, Constants.objectMapper
                         .getTypeFactory().constructMapType(HashMap.class, String.class, Object.class));
-                return new OauthUser(oauthInfo.getOpenId(), (String) map.get("nickname"));
+                if (null != map.get("errcode")) {
+                    log.error(CommonUtils.joinString("get wechat user info error:", map.get("errcode"), ",", map.get("errmsg")));
+                    return null;
+                }
+                String unionId = (String) map.get("unionid");
+                if (CommonUtils.empty(unionId)) {
+                    unionId = oauthInfo.getUnionId();
+                }
+                return new OauthUser(oauthInfo.getOpenId(), unionId, (String) map.get("nickname"));
             }
         }
         return null;
