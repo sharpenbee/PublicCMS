@@ -59,6 +59,10 @@ public class OauthController {
      * 
      */
     public static final String RETURN_URL = "oauth_return_url";
+    /**
+     * 微信公众号渠道
+     */
+    public static final String CHANNEL_WECHAT_MP = "wechatMp";
 
     @Resource
     private OauthComponent oauthComponent;
@@ -144,33 +148,47 @@ public class OauthController {
                             Map<String, String> oauthConfig = configDataComponent.getConfigData(site.getId(),
                                     AbstractOauth.CONFIG_CODE);
                             if (null != oauthUser && CommonUtils.notEmpty(oauthConfig)) {
-                                String username = generateUniqueUsername(site.getId(), oauthUser.getNickname(), oauthAccess.getOpenId());
-                                String randomPassword = VerificationUtils.getRandomString(16);
-                                String salt = UserPasswordUtils.getSalt();
-                                String encodedPassword = UserPasswordUtils.passwordEncode(randomPassword, salt, null, null);
-                                
-                                user = new SysUser();
-                                user.setSiteId(site.getId());
-                                user.setName(username);
-                                user.setNickname(CommonUtils.notEmpty(oauthUser.getNickname()) ? oauthUser.getNickname() : username);
-                                user.setPassword(encodedPassword);
-                                user.setWeakPassword(true);
-                                user.setDisabled(false);
-                                user.setSuperuser(false);
-                                user.setContentPermissions(SysUserService.CONTENT_PERMISSIONS_SELF);
-                                user.setLoginCount(0);
-                                user.setRegisteredDate(now);
-                                user.setLastLoginIp(ip);
-                                user.setLastLoginDate(now);
-                                sysUserService.save(user);
-                                
-                                appClient = new SysAppClient(site.getId(), channel, oauthAccess.getOpenId(), now, false);
-                                appClient.setClientVersion(CmsVersion.getVersion());
-                                appClient.setLastLoginIp(ip);
-                                appClient.setUserId(user.getId());
-                                appClientService.save(appClient);
-                                
-                                autoLogin(site, user, channel, oauthGateway.getChannel(), ip, now, request, response);
+                                if (CHANNEL_WECHAT_MP.equals(channel)) {
+                                    String username = generateUniqueUsername(site.getId(), oauthUser.getNickname(), oauthAccess.getOpenId());
+                                    String randomPassword = VerificationUtils.getRandomString(16);
+                                    String salt = UserPasswordUtils.getSalt();
+                                    String encodedPassword = UserPasswordUtils.passwordEncode(randomPassword, salt, null, null);
+                                    
+                                    user = new SysUser();
+                                    user.setSiteId(site.getId());
+                                    user.setName(username);
+                                    user.setNickname(CommonUtils.notEmpty(oauthUser.getNickname()) ? oauthUser.getNickname() : username);
+                                    user.setPassword(encodedPassword);
+                                    user.setWeakPassword(true);
+                                    user.setDisabled(false);
+                                    user.setSuperuser(false);
+                                    user.setContentPermissions(SysUserService.CONTENT_PERMISSIONS_SELF);
+                                    user.setLoginCount(0);
+                                    user.setRegisteredDate(now);
+                                    user.setLastLoginIp(ip);
+                                    user.setLastLoginDate(now);
+                                    sysUserService.save(user);
+                                    
+                                    appClient = new SysAppClient(site.getId(), channel, oauthAccess.getOpenId(), now, false);
+                                    appClient.setClientVersion(CmsVersion.getVersion());
+                                    appClient.setLastLoginIp(ip);
+                                    appClient.setUserId(user.getId());
+                                    appClientService.save(appClient);
+                                    
+                                    autoLogin(site, user, channel, oauthGateway.getChannel(), ip, now, request, response);
+                                } else if (CommonUtils.notEmpty(config.get(SiteConfigComponent.CONFIG_REGISTER_URL))) {
+                                    appClient = new SysAppClient(site.getId(), channel, oauthAccess.getOpenId(),
+                                            CommonUtils.getDate(), false);
+                                    appClient.setClientVersion(CmsVersion.getVersion());
+                                    appClient.setLastLoginIp(ip);
+                                    appClientService.save(appClient);
+                                    model.addAttribute("nickname", oauthUser.getNickname());
+                                    model.addAttribute("clientId", appClient.getId());
+                                    model.addAttribute("uuid", oauthAccess.getOpenId());
+                                    model.addAttribute("returnUrl", returnUrl);
+                                    return CommonUtils.joinString(UrlBasedViewResolver.REDIRECT_URL_PREFIX,
+                                            config.get(SiteConfigComponent.CONFIG_REGISTER_URL));
+                                }
                             }
                         } else if (null != appClient.getUserId() && !appClient.isDisabled()) {// 有授权则登录
                             appClientService.updateLastLogin(appClient.getId(), CmsVersion.getVersion(), ip);
