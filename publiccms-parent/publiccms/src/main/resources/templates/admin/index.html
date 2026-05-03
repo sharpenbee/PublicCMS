@@ -8,6 +8,7 @@
     <link href="${base}/resource/fonts/bootstrap-icons/bootstrap-icons.css" rel="stylesheet"/>
     <link href="${base}/resource/css/core.css?version=20250428" rel="stylesheet" media="screen"/>
     <link href="${base}/resource/css/cms.css?version=20250328" rel="stylesheet" media="screen"/>
+    <link href="${base}/resource/css/theme-dark.css?version=20250601" rel="stylesheet" media="screen"/>
     <script src="${base}/resource/js/echarts.proxy.js"></script>
 </head>
 <body>
@@ -44,6 +45,11 @@
                         </#if>
                     </#list>
                 </ul>
+            </li>
+            <li>
+                <a href="javascript:void(0)" id="darkModeToggle" title="<@t.page 'theme.dark_mode'/>">
+                    <i class="icon-large bi bi-moon-stars" id="darkModeIcon"></i>
+                </a>
             </li>
             <li>
                 <a href="javascript:void(0)" class="theme"></a>
@@ -139,11 +145,111 @@
     <script src="${base}/resource/plugins/encrypt/sha512.min.js"></script>
     <script src="${base}/resource/js/loadscripts.js?version=20250428"></script>
     <script src="${base}/resource/js/loadscripts.config.js?version=20250428"></script>
+    <script src="${base}/resource/js/theme-mode.js"></script>
     <script src="${base}/resource/js/jui.min.js?version=20250428"></script>
     <script src="${base}/resource/js/jui.plugins.js?version=20250428"></script>
     <script src="${base}/resource/js/lang/regional.<@t.page 'lang'/>.js"></script>
     <script src="${base}/resource/js/cms.js?version=202408"></script>
     <script>
+        var THEME_MODE_LIGHT = "light";
+        var THEME_MODE_DARK = "dark";
+        var THEME_COOKIE_NAME = "dwz_theme_mode";
+        var THEME_LABEL_SWITCH_TO_LIGHT = "<@t.page 'theme.switch_to_light'/>";
+        var THEME_LABEL_SWITCH_TO_DARK = "<@t.page 'theme.switch_to_dark'/>";
+
+        function setThemeMode(mode, saveToServer) {
+            var $icon = $("#darkModeIcon");
+            var $html = $("html");
+
+            if (mode === THEME_MODE_DARK) {
+                $html.attr("data-theme", "dark");
+                $icon.removeClass("bi-moon-stars").addClass("bi-sun");
+                $("#darkModeToggle").attr("title", THEME_LABEL_SWITCH_TO_LIGHT);
+            } else {
+                $html.removeAttr("data-theme");
+                $icon.removeClass("bi-sun").addClass("bi-moon-stars");
+                $("#darkModeToggle").attr("title", THEME_LABEL_SWITCH_TO_DARK);
+            }
+
+            $.cookie(THEME_COOKIE_NAME, mode, { expires: 365, path: '/' });
+
+            notifyThemeModeChange(mode);
+
+            if (saveToServer) {
+                $.ajax({
+                    url: base + "/theme/saveMode",
+                    type: "POST",
+                    data: { mode: mode },
+                    success: function(response) {
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("Failed to save theme mode:", error);
+                    }
+                });
+            }
+        }
+
+        function notifyThemeModeChange(mode) {
+            $("iframe").each(function() {
+                try {
+                    var iframe = this;
+                    if (iframe.contentWindow) {
+                        iframe.contentWindow.postMessage({
+                            type: "themeModeChange",
+                            mode: mode
+                        }, "*");
+                    }
+                } catch (e) {
+                }
+            });
+        }
+
+        function toggleThemeMode() {
+            var currentMode = $.cookie(THEME_COOKIE_NAME) || THEME_MODE_LIGHT;
+            var newMode = currentMode === THEME_MODE_DARK ? THEME_MODE_LIGHT : THEME_MODE_DARK;
+            setThemeMode(newMode, true);
+        }
+
+        function initThemeMode() {
+            $.ajax({
+                url: base + "/theme/getMode",
+                type: "GET",
+                success: function(response) {
+                    var mode = response.mode || THEME_MODE_LIGHT;
+                    setThemeMode(mode, false);
+                },
+                error: function(xhr, status, error) {
+                    var cookieMode = $.cookie(THEME_COOKIE_NAME);
+                    if (cookieMode) {
+                        setThemeMode(cookieMode, false);
+                    }
+                }
+            });
+
+            $("#darkModeToggle").on("click", function(e) {
+                e.preventDefault();
+                toggleThemeMode();
+            });
+
+            $(window).on("message", function(e) {
+                var event = e.originalEvent;
+                if (event.data && event.data.type === "themeModeChange") {
+                    var mode = event.data.mode;
+                    $.cookie(THEME_COOKIE_NAME, mode, { expires: 365, path: '/' });
+                    var $icon = $("#darkModeIcon");
+                    if (mode === THEME_MODE_DARK) {
+                        $("html").attr("data-theme", "dark");
+                        $icon.removeClass("bi-moon-stars").addClass("bi-sun");
+                        $("#darkModeToggle").attr("title", THEME_LABEL_SWITCH_TO_LIGHT);
+                    } else {
+                        $("html").removeAttr("data-theme");
+                        $icon.removeClass("bi-sun").addClass("bi-moon-stars");
+                        $("#darkModeToggle").attr("title", THEME_LABEL_SWITCH_TO_DARK);
+                    }
+                }
+            });
+        }
+
         JUI.init(base + "/common/jui.frag.html", {
             loginUrl:"login_dialog.html", loginTitle:"<@t.page 'login'/>",
             pageInfo:{pageNum:"pageNum", numPerPage:"numPerPage", orderField:"orderField", orderDirection:"orderType"},
@@ -151,6 +257,8 @@
             callback:function(){
                 initEnv();
                 $("#themeList").theme({themeBase:window.LOADSCRIPTS_BASE+"/resource/css/theme-",defaultTheme:"toptry"});
+
+                initThemeMode();
 
             <#if admin.weakPassword && admin.loginCount lte 3 >
                 <@sys.authorized roleIds=admin.roles url="changePassword">
