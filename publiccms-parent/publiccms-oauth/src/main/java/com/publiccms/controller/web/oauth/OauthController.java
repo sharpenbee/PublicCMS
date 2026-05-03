@@ -21,6 +21,8 @@ import com.publiccms.common.constants.CmsVersion;
 import com.publiccms.common.tools.CommonUtils;
 import com.publiccms.common.tools.ControllerUtils;
 import com.publiccms.common.tools.RequestUtils;
+import com.publiccms.common.tools.UserPasswordUtils;
+import com.publiccms.common.tools.VerificationUtils;
 import com.publiccms.controller.web.LoginController;
 import com.publiccms.entities.log.LogLogin;
 import com.publiccms.entities.sys.SysAppClient;
@@ -57,6 +59,10 @@ public class OauthController {
      * 
      */
     public static final String RETURN_URL = "oauth_return_url";
+    /**
+     * 微信公众号渠道
+     */
+    public static final String CHANNEL_WECHAT_MP = "wechatMp";
 
     @Resource
     private OauthComponent oauthComponent;
@@ -141,19 +147,48 @@ public class OauthController {
                             OauthUser oauthUser = oauthGateway.getUserInfo(site.getId(), oauthAccess);
                             Map<String, String> oauthConfig = configDataComponent.getConfigData(site.getId(),
                                     AbstractOauth.CONFIG_CODE);
-                            if (null != oauthUser && CommonUtils.notEmpty(oauthConfig)
-                                    && CommonUtils.notEmpty(config.get(SiteConfigComponent.CONFIG_REGISTER_URL))) {
-                                appClient = new SysAppClient(site.getId(), channel, oauthAccess.getOpenId(),
-                                        CommonUtils.getDate(), false);
-                                appClient.setClientVersion(CmsVersion.getVersion());
-                                appClient.setLastLoginIp(ip);
-                                appClientService.save(appClient);
-                                model.addAttribute("nickname", oauthUser.getNickname());
-                                model.addAttribute("clientId", appClient.getId());
-                                model.addAttribute("uuid", oauthAccess.getOpenId());
-                                model.addAttribute("returnUrl", returnUrl);
-                                return CommonUtils.joinString(UrlBasedViewResolver.REDIRECT_URL_PREFIX,
-                                        config.get(SiteConfigComponent.CONFIG_REGISTER_URL));
+                            if (null != oauthUser && CommonUtils.notEmpty(oauthConfig)) {
+                                if (CHANNEL_WECHAT_MP.equals(channel)) {
+                                    String username = generateUniqueUsername(site.getId(), oauthUser.getNickname(), oauthAccess.getOpenId());
+                                    String randomPassword = VerificationUtils.getRandomString(16);
+                                    String salt = UserPasswordUtils.getSalt();
+                                    String encodedPassword = UserPasswordUtils.passwordEncode(randomPassword, salt, null, null);
+                                    
+                                    user = new SysUser();
+                                    user.setSiteId(site.getId());
+                                    user.setName(username);
+                                    user.setNickname(CommonUtils.notEmpty(oauthUser.getNickname()) ? oauthUser.getNickname() : username);
+                                    user.setPassword(encodedPassword);
+                                    user.setWeakPassword(true);
+                                    user.setDisabled(false);
+                                    user.setSuperuser(false);
+                                    user.setContentPermissions(SysUserService.CONTENT_PERMISSIONS_SELF);
+                                    user.setLoginCount(0);
+                                    user.setRegisteredDate(now);
+                                    user.setLastLoginIp(ip);
+                                    user.setLastLoginDate(now);
+                                    sysUserService.save(user);
+                                    
+                                    appClient = new SysAppClient(site.getId(), channel, oauthAccess.getOpenId(), now, false);
+                                    appClient.setClientVersion(CmsVersion.getVersion());
+                                    appClient.setLastLoginIp(ip);
+                                    appClient.setUserId(user.getId());
+                                    appClientService.save(appClient);
+                                    
+                                    autoLogin(site, user, channel, oauthGateway.getChannel(), ip, now, request, response);
+                                } else if (CommonUtils.notEmpty(config.get(SiteConfigComponent.CONFIG_REGISTER_URL))) {
+                                    appClient = new SysAppClient(site.getId(), channel, oauthAccess.getOpenId(),
+                                            CommonUtils.getDate(), false);
+                                    appClient.setClientVersion(CmsVersion.getVersion());
+                                    appClient.setLastLoginIp(ip);
+                                    appClientService.save(appClient);
+                                    model.addAttribute("nickname", oauthUser.getNickname());
+                                    model.addAttribute("clientId", appClient.getId());
+                                    model.addAttribute("uuid", oauthAccess.getOpenId());
+                                    model.addAttribute("returnUrl", returnUrl);
+                                    return CommonUtils.joinString(UrlBasedViewResolver.REDIRECT_URL_PREFIX,
+                                            config.get(SiteConfigComponent.CONFIG_REGISTER_URL));
+                                }
                             }
                         } else if (null != appClient.getUserId() && !appClient.isDisabled()) {// 有授权则登录
                             appClientService.updateLastLogin(appClient.getId(), CmsVersion.getVersion(), ip);
@@ -191,5 +226,68 @@ public class OauthController {
             }
         }
         return CommonUtils.joinString(UrlBasedViewResolver.REDIRECT_URL_PREFIX, returnUrl);
+    }
+
+    /**
+     * 生成唯一用户名
+     * @param siteId 站点ID
+     * @param nickname 用户昵称
+     * @param openId 第三方openId
+     * @return 唯一用户名
+     */
+    private String generateUniqueUsername(short siteId, String nickname, String openId) {
+        String baseUsername;
+        if (CommonUtils.notEmpty(nickname)) {
+            baseUsername = nickname.replaceAll("[^a-zA-Z0-9_\u4e00-\u9fa5]", "");
+            if (baseUsername.length() > 20) {
+                baseUsername = baseUsername.substring(0, 20);
+            }
+        } else {
+            baseUsername = "wx_" + (openId.length() > 10 ? openId.substring(openId.length() - 10) : openId);
+        }
+        
+        if (CommonUtils.empty(baseUsername)) {
+            baseUsername = "wx_user_" + VerificationUtils.getRandomString(8);
+        }
+        
+        String username = baseUsername;
+        int counter = 1;
+        while (null != sysUserService.findByName(siteId, username)) {
+            username = baseUsername + "_" + counter;
+            counter++;
+            if (counter > 100) {
+                username = "wx_" + VerificationUtils.getRandomString(12);
+                break;
+            }
+        }
+        return username;
+    }
+
+    /**
+     * 自动登录用户
+     * @param site 站点
+     * @param user 用户
+     * @param channel 登录渠道
+     * @param channelName 渠道名称
+     * @param ip IP地址
+     * @param now 当前时间
+     * @param request 请求
+     * @param response 响应
+     */
+    private void autoLogin(SysSite site, SysUser user, String channel, String channelName, 
+            String ip, Date now, HttpServletRequest request, HttpServletResponse response) {
+        Map<String, String> safeConfig = configDataComponent.getConfigData(site.getId(),
+                SafeConfigComponent.CONFIG_CODE);
+        int expiryMinutes = ConfigDataComponent.getInt(
+                safeConfig.get(SafeConfigComponent.CONFIG_EXPIRY_MINUTES_WEB),
+                SafeConfigComponent.DEFAULT_EXPIRY_MINUTES);
+        
+        String loginToken = UUID.randomUUID().toString();
+        sysUserTokenService.save(new SysUserToken(loginToken, site.getId(), user.getId(),
+                LogLoginService.CHANNEL_WEB, now, DateUtils.addMinutes(now, expiryMinutes), ip));
+        LoginController.addLoginStatus(user, loginToken, request, response, expiryMinutes);
+        sysUserService.updateLoginStatus(user.getId(), ip);
+        logLoginService.save(new LogLogin(site.getId(), user.getName(), user.getId(), ip, channel,
+                channelName, true, now, null));
     }
 }
