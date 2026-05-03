@@ -145,6 +145,7 @@
     <script src="${base}/resource/plugins/encrypt/sha512.min.js"></script>
     <script src="${base}/resource/js/loadscripts.js?version=20250428"></script>
     <script src="${base}/resource/js/loadscripts.config.js?version=20250428"></script>
+    <script src="${base}/resource/js/theme-mode.js"></script>
     <script src="${base}/resource/js/jui.min.js?version=20250428"></script>
     <script src="${base}/resource/js/jui.plugins.js?version=20250428"></script>
     <script src="${base}/resource/js/lang/regional.<@t.page 'lang'/>.js"></script>
@@ -172,6 +173,8 @@
 
             $.cookie(THEME_COOKIE_NAME, mode, { expires: 365, path: '/' });
 
+            notifyThemeModeChange(mode);
+
             if (saveToServer) {
                 $.ajax({
                     url: base + "/theme/saveMode",
@@ -184,6 +187,21 @@
                     }
                 });
             }
+        }
+
+        function notifyThemeModeChange(mode) {
+            $("iframe").each(function() {
+                try {
+                    var iframe = this;
+                    if (iframe.contentWindow) {
+                        iframe.contentWindow.postMessage({
+                            type: "themeModeChange",
+                            mode: mode
+                        }, "*");
+                    }
+                } catch (e) {
+                }
+            });
         }
 
         function toggleThemeMode() {
@@ -211,6 +229,24 @@
             $("#darkModeToggle").on("click", function(e) {
                 e.preventDefault();
                 toggleThemeMode();
+            });
+
+            $(window).on("message", function(e) {
+                var event = e.originalEvent;
+                if (event.data && event.data.type === "themeModeChange") {
+                    var mode = event.data.mode;
+                    $.cookie(THEME_COOKIE_NAME, mode, { expires: 365, path: '/' });
+                    var $icon = $("#darkModeIcon");
+                    if (mode === THEME_MODE_DARK) {
+                        $("html").attr("data-theme", "dark");
+                        $icon.removeClass("bi-moon-stars").addClass("bi-sun");
+                        $("#darkModeToggle").attr("title", THEME_LABEL_SWITCH_TO_LIGHT);
+                    } else {
+                        $("html").removeAttr("data-theme");
+                        $icon.removeClass("bi-sun").addClass("bi-moon-stars");
+                        $("#darkModeToggle").attr("title", THEME_LABEL_SWITCH_TO_DARK);
+                    }
+                }
             });
         }
 
