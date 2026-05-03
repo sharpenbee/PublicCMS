@@ -19,6 +19,7 @@ import com.publiccms.entities.sys.SysUserSettingId;
 public class SysUserSettingService extends BaseService<SysUserSetting> {
     public static final String OPTSECRET_SETTINGS_CODE = "otpsecret";
     public static final String SETTINGS_CODE_WEBAUTHN = "webauthn";
+    public static final String SETTINGS_CODE_THEME_MODE = "themeMode";
 
     /**
      * @param userId
