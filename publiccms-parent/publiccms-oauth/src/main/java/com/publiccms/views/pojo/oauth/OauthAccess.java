@@ -14,6 +14,7 @@ public class OauthAccess implements Serializable {
     private String code;
     private String accessToken;
     private String openId;
+    private String unionId;
 
     /**
      * @param code
@@ -33,6 +34,19 @@ public class OauthAccess implements Serializable {
         this.code = code;
         this.accessToken = accessToken;
         this.openId = openId;
+    }
+
+    /**
+     * @param code
+     * @param accessToken
+     * @param openId
+     * @param unionId
+     */
+    public OauthAccess(String code, String accessToken, String openId, String unionId) {
+        this.code = code;
+        this.accessToken = accessToken;
+        this.openId = openId;
+        this.unionId = unionId;
     }
 
     /**
@@ -75,5 +89,19 @@ public class OauthAccess implements Serializable {
      */
     public void setOpenId(String openId) {
         this.openId = openId;
+    }
+
+    /**
+     * @return
+     */
+    public String getUnionId() {
+        return unionId;
+    }
+
+    /**
+     * @param unionId
+     */
+    public void setUnionId(String unionId) {
+        this.unionId = unionId;
     }
 }

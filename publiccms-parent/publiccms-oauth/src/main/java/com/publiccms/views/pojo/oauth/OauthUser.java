@@ -12,6 +12,7 @@ public class OauthUser implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private String openId;
+    private String unionId;
     private String nickname;
 
     /**
@@ -20,6 +21,17 @@ public class OauthUser implements Serializable {
      */
     public OauthUser(String openId, String nickname) {
         this.openId = openId;
+        this.nickname = nickname;
+    }
+
+    /**
+     * @param openId
+     * @param unionId
+     * @param nickname
+     */
+    public OauthUser(String openId, String unionId, String nickname) {
+        this.openId = openId;
+        this.unionId = unionId;
         this.nickname = nickname;
     }
 
@@ -35,6 +47,20 @@ public class OauthUser implements Serializable {
      */
     public void setOpenId(String openId) {
         this.openId = openId;
+    }
+
+    /**
+     * @return
+     */
+    public String getUnionId() {
+        return unionId;
+    }
+
+    /**
+     * @param unionId
+     */
+    public void setUnionId(String unionId) {
+        this.unionId = unionId;
     }
 
     /**
