@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title><@t.page 'file.view'/></title>
+    <link href="${base}/resource/css/theme-dark.css?version=20250601" rel="stylesheet" media="screen"/>
     <style>
 .container{width:95%;}
 .row{display: flex;}
@@ -18,8 +19,36 @@
 .col-md-10{width:83.33%;}
 .col-md-11{width:91.66%;}
 .col-md-12{width:100%;}
+
+[data-theme="dark"] body,
+[data-theme="dark"] html {
+    background-color: #1a1d24;
+    color: #e8eaed;
+}
+
+[data-theme="dark"] .page-header {
+    border-bottom-color: #3b4048;
+}
+
+[data-theme="dark"] .page-header h1 {
+    color: #e8eaed;
+}
+
+[data-theme="dark"] a {
+    color: #8ab4f8;
+}
+
+[data-theme="dark"] a:hover {
+    color: #aecbfa;
+}
+
+[data-theme="dark"] .row {
+    border-bottom-color: #3b4048;
+}
     </style>
     <script src="${base}/resource/plugins/jquery/jquery.min.js"></script>
+    <script src="${base}/resource/plugins/jquery/jquery.cookie.js"></script>
+    <script src="${base}/resource/js/theme-mode.js"></script>
 <script>  
 function callback(fileUrl){  
     var parentWindow = ( window.parent == window ) ? window.opener : window.parent;  
